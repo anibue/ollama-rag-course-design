@@ -13,3 +13,4 @@ data/public_kb/papers/*.pdf
 .codeboarding/
 .idea/
 reasonix.toml
+chroma_db/
