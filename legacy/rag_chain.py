@@ -477,6 +477,20 @@ def answer_question(
 # ---------------------------------------------------------------------------
 
 
+def _merge_with_expansion(
+    ranked: List[Dict[str, object]],
+    expanded: List[Dict[str, object]],
+) -> List[Dict[str, object]]:
+    """N1 修复：命中片段在前，扩展邻居按 id 去重后拼接在后，不参与排序竞争。"""
+    seen = {str(c["id"]) for c in ranked}
+    merged = list(ranked)
+    for chunk in expanded:
+        if str(chunk["id"]) not in seen:
+            seen.add(str(chunk["id"]))
+            merged.append(chunk)
+    return merged
+
+
 def answer_question_adaptive(
     question: str,
     top_k: int = TOP_K,
@@ -484,6 +498,8 @@ def answer_question_adaptive(
     num_predict: Optional[int] = None,
     timeout: Optional[int] = None,
     expand_context_enabled: Optional[bool] = None,
+    prompt_variant: str = "stepwise",
+    sufficiency_num_predict: int = 16,
 ) -> Dict[str, object]:
     """Two-round retrieval: expand to ADAPTIVE_TOP_K_SECOND if first round is insufficient."""
     started = time.perf_counter()
@@ -495,7 +511,7 @@ def answer_question_adaptive(
     sufficiency = generate_with_ollama(
         SUFFICIENCY_PROMPT.format(context=context, question=question),
         model=model,
-        num_predict=16,
+        num_predict=sufficiency_num_predict,
         timeout=timeout,
     ).strip()
     retrieve_time = time.perf_counter() - started
@@ -505,17 +521,23 @@ def answer_question_adaptive(
         retrieved = retrieve(question, top_k=ADAPTIVE_TOP_K_SECOND, mode="hybrid")
         rounds = 2
 
-    # adaptive 默认也会补相邻片段，和普通问答保持同一套上下文处理。
-    if CONTEXT_EXPANSION:
-        retrieved = expand_context(retrieved, window=EXPANSION_WINDOW)
-
-    # 扩展后再压回 top_k，避免 Prompt 被邻居片段撑得太长。
-    retrieved = deduplicate_by_similarity(retrieved)[:top_k]
+    # N1 修复：先去重、不再 [:top_k] 截断；邻居拼接在后，不参与排序竞争。
+    ranked = deduplicate_by_similarity(retrieved)
+    should_expand = CONTEXT_EXPANSION if expand_context_enabled is None else expand_context_enabled
+    if should_expand:
+        retrieved = _merge_with_expansion(ranked, expand_context(ranked, window=EXPANSION_WINDOW))
+    else:
+        retrieved = ranked
     context = format_context(retrieved)
 
+    template = {
+        "baseline": PROMPT_TEMPLATE,
+        "stepwise": PROMPT_TEMPLATE_STEPWISE,
+        "reflective": PROMPT_TEMPLATE_REFLECTIVE,
+    }.get(prompt_variant, PROMPT_TEMPLATE_STEPWISE)
     generate_started = time.perf_counter()
     answer = generate_with_ollama(
-        PROMPT_TEMPLATE_STEPWISE.format(context=context, question=question),
+        template.format(context=context, question=question),
         model=model,
         num_predict=num_predict,
         timeout=timeout,
@@ -529,7 +551,8 @@ def answer_question_adaptive(
         "top_k": top_k,
         "model": model,
         "retrieval_mode": "adaptive",
-        "prompt_variant": "stepwise",
+        "prompt_variant": prompt_variant,
+        "context_expansion": bool(should_expand),
         "retrieval_rounds": rounds,
         "sufficiency_judgment": sufficiency,
         "embedding_model": EMBEDDING_MODEL,
@@ -576,6 +599,7 @@ def main() -> None:
             num_predict=args.num_predict,
             timeout=args.timeout,
             expand_context_enabled=not args.no_context_expansion,
+            prompt_variant=args.prompt,
         )
     else:
         result = answer_question(
