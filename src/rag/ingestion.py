@@ -1,4 +1,5 @@
 """Offline-testable ingestion: files -> chunks -> deterministic ids -> ChromaDB."""
+import argparse
 from pathlib import Path
 
 import chromadb
@@ -63,3 +64,28 @@ def load_index(persist_dir, collection, embed_model):
         _vector_store(persist_dir, collection), embed_model=embed_model
     )
     return _hydrate_docstore(index, persist_dir, collection)
+
+
+def main(argv=None) -> int:
+    """CLI ingest entry: rebuild the knowledge base index (python -m src.rag.ingest)."""
+    parser = argparse.ArgumentParser(
+        prog="src.rag.ingest", description="重建本地知识库索引（ChromaDB）"
+    )
+    args = parser.parse_args(argv)
+
+    # lazy build: --help must work without Ollama; ingest itself needs it
+    from llama_index.embeddings.ollama import OllamaEmbedding
+
+    config.setup_proxy()
+    embed_model = OllamaEmbedding(
+        model_name=config.EMBED_MODEL, base_url=config.OLLAMA_BASE_URL
+    )
+    index = build_index(
+        str(config.DATA_DIR), embed_model, str(config.CHROMA_DIR), config.COLLECTION_NAME
+    )
+    print(f"索引就绪：{len(index.docstore.docs)} 个片段")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

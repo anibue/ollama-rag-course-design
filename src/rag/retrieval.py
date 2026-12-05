@@ -21,10 +21,16 @@ class JiebaBM25Retriever(BaseRetriever):
     def __init__(self, nodes, top_k: int = 10):
         self._nodes = list(nodes)
         self._top_k = top_k
-        self._bm25 = BM25Okapi([_tokenize(n.get_content()) for n in self._nodes])
+        self._bm25 = (
+            BM25Okapi([_tokenize(n.get_content()) for n in self._nodes])
+            if self._nodes
+            else None
+        )
         super().__init__()
 
     def _retrieve(self, query_bundle: QueryBundle) -> List[NodeWithScore]:
+        if self._bm25 is None:  # empty corpus: degrade to no hits, not a crash
+            return []
         scores = self._bm25.get_scores(_tokenize(query_bundle.query_str))
         order = np.argsort(scores)[::-1][: self._top_k]
         return [

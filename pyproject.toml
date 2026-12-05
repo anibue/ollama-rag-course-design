@@ -11,4 +11,6 @@ dependencies = [
     "llama-index-llms-ollama==0.11.0",
     "llama-index-vector-stores-chroma==0.6.0",
     "rank-bm25==0.2.2",
+    "requests==2.34.2",
+    "streamlit==1.57.0",
 ]

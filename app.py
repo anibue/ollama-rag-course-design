@@ -25,6 +25,8 @@ def _build_pipeline(prompt_variant: str = "stepwise"):
         model_name=config.EMBED_MODEL, base_url=config.OLLAMA_BASE_URL
     )
     index = load_index(str(config.CHROMA_DIR), config.COLLECTION_NAME, embed_model)
+    if not index.docstore.docs:
+        raise RuntimeError("知识库为空：请先运行 python -m src.rag.ingest 建立索引")
     return RAGPipeline(
         index, llm, prompt_variant=prompt_variant, rerank=rerank.get_rerank_postprocessor()
     )
@@ -42,6 +44,8 @@ def main():
                 st.stop()
         if st.button("清空对话"):
             st.session_state.messages = []
+            if "pipeline" in st.session_state:
+                st.session_state.pipeline.reset_memory()
             st.rerun()
 
     if "messages" not in st.session_state:

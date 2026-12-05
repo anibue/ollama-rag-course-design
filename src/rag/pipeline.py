@@ -76,6 +76,10 @@ class RAGPipeline:
             streaming=True,
         )
 
+    def reset_memory(self) -> None:
+        """Drop the conversation history (UI clear button)."""
+        self._memory.reset()
+
     def chat(self, question: str, condense_fn: Callable = default_condense) -> Dict:
         """Answer one turn. History is updated only once the stream is consumed."""
         rewritten = condense_fn(self._llm, question, list(self._memory.get()))

@@ -58,3 +58,8 @@ def test_corpus_and_query_share_tokenizer(built):
     ids1 = [n.node.node_id for n in r1]
     ids2 = [n.node.node_id for n in r2]
     assert ids1 and ids1 == ids2
+
+
+def test_empty_corpus_returns_empty_not_raise():
+    retriever = retrieval.JiebaBM25Retriever([], top_k=4)
+    assert retriever.retrieve("任何问题") == []

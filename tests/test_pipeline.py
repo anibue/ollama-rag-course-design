@@ -117,3 +117,18 @@ def test_pipeline_top_k_override_limits_sources(built_index):
     pipe = RAGPipeline(built_index, FakeLLM(), top_k=2, memory_token_limit=512)
     out = pipe.chat("什么是操作系统")
     assert len(out["sources"]) <= 2
+
+
+def test_reset_memory_clears_history(built_index):
+    pipe = RAGPipeline(built_index, FakeLLM(), memory_token_limit=512)
+    first = pipe.chat("什么是操作系统")
+    "".join(first["stream"].response_gen)  # materialize: memory now holds turn 1
+    pipe.reset_memory()
+    seen = {}
+
+    def spy_condense(llm, question, history):
+        seen["history"] = list(history)
+        return question
+
+    pipe.chat("它有哪些功能", condense_fn=spy_condense)
+    assert seen["history"] == []
