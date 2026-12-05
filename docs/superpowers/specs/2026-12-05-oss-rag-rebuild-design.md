@@ -44,7 +44,13 @@
 
 **非目标（明确不做）**
 
-GraphRAG/LightRAG/知识图谱；API 服务化（FastAPI、多用户、权限）；LangFuse 等观测平台；git 历史重写（filter-repo）；新管线移植 adaptive；生产级 ANN 调优（当前规模 ChromaDB 内置索引足够）。
+GraphRAG/LightRAG/知识图谱；API 服务化（FastAPI、多用户、权限）；LangFuse 等观测平台；git 历史重写（filter-repo）；新管线移植 adaptive；生产级 ANN 调优（当前规模 ChromaDB 内置索引足够）。另经 L3 参照复核显式排除（附理由，防实现期反复）：
+
+- **Conformal abstention**：参照 A 需 120 题校准集，本题集共 30 题（参照 C 自证 n=50 都不显著）；轻量替代见 §4.1/§5 拒答条款。
+- **三重评测（RAGAS+HHEM+DeepEval）**：三 judge 冗余，Faithfulness/Relevancy 双 judge 已覆盖。
+- **Bootstrap CI95**：题集样本量撑不起统计显著性（参照 C 自标"n=50 不显著"）。
+- **Contextual Retrieval**：本地 CPU 7B 对 163 片段是小时级一次性开销（参照 A 靠云 API+缓存近乎免费），小语料收益存疑；列为 P4 候选，届时单变量消融验证。
+- **Eval 进 CI 门禁**：GitHub runner 跑不动本地 7B Ollama（参照 A 的 eval-smoke 依赖云 API+成本上限）；采用参照 C 的离线测试策略（CI 全离线 mock），评测保持本地跑。已知差距：无自动质量退化门禁，以"发布前本地全量 eval 对照 P2 baseline 表"的纪律性门禁替代。
 
 ## 4. 新架构
 
@@ -53,15 +59,15 @@ GraphRAG/LightRAG/知识图谱；API 服务化（FastAPI、多用户、权限）
 ```
 SimpleDirectoryReader → SentenceSplitter → OllamaEmbedding(nomic-embed-text)
   → ChromaDB persist（chroma_db/ 目录名终于名副其实）
-  → 检索：VectorRetriever + BM25Retriever(jieba 分词)
+  → 检索：VectorRetriever + BM25Retriever（jieba 预分词后经 existing_bm25 注入；bm25s 后端无 tokenizer 回调，不能直接传 jieba）
   → QueryFusionRetriever(mode="reciprocal_rerank", num_queries 默认 1)
   → Rerank（Ollama /api/rerank，降级链见 4.3）
   → CitationQueryEngine（原生引用，替换 [片段N] 手工方案）
   → OllamaLLM(qwen2.5:7b) 流式生成 + ChatMemoryBuffer
 ```
 
-- **Prompt 三变体**（baseline/stepwise/reflective）移植为 LlamaIndex PromptTemplate，保留课程内容资产。
-- **UI 保留 Streamlit**（最小改动接新管线），CLI 入口保留。
+- **Prompt 三变体**（baseline/stepwise/reflective）移植为 LlamaIndex PromptTemplate，保留课程内容资产；模板统一允许"知识库无答案时如实说明"（拒答提示，与 §5 超纲题评测配套）。
+- **UI 保留 Streamlit**，CLI 入口保留；会话循环按 ChatMemoryBuffer 重写，先取生成结果再写入历史（修复审计 N8 的历史错位/答案丢失路径）。
 - **config 重写**：路径/模型/chunk/top_k/num_queries/rerank 开关与后端/prompt 变体集中；消除 import 副作用（NO_PROXY 处理移入显式 setup 函数）；**检索分数不进 prompt**（审计 N16 不复发）。
 
 ### 4.2 新增依赖（pyproject；版本在 P1 实现期经 Context7 核定后锁入 uv.lock）
@@ -71,8 +77,9 @@ SimpleDirectoryReader → SentenceSplitter → OllamaEmbedding(nomic-embed-text)
 ### 4.3 rerank 降级链
 
 1. 探测本机 Ollama `/api/rerank`（需较新 Ollama 版本 + bge-reranker 类模型在位）→ 用之；
-2. 不可用 → P1 阶段纯 RRF 融合输出，不引入 torch；
-3. P4 实验期再评估是否上 sentence-transformers bge-reranker（质量上限最高，代价 ~2GB 依赖）。
+2. 原生端点不可用 → 可选部署社区 rerank 适配服务（JeanHuit/reRank 等）为中间档，postprocessor 接口不变；
+3. 仍不可用 → P1 阶段纯 RRF 融合输出，不引入 torch；
+4. P4 实验期再评估是否上 sentence-transformers bge-reranker（质量上限最高，代价 ~2GB 依赖）。
 
 ### 4.4 legacy/
 
@@ -84,9 +91,10 @@ SimpleDirectoryReader → SentenceSplitter → OllamaEmbedding(nomic-embed-text)
 
 ## 5. 评测（`src/rag/eval.py` 重写）
 
-- **检索层**：`RetrieverEvaluator`（hit_rate、MRR），现有 30 条题集 CSV 复用。
+- **检索层**：`RetrieverEvaluator`，指标集 {hit_rate, mrr, recall, ndcg}（均原生支持；附注：二值标注下 nDCG 分级增益退化、recall 与 hit 信息重叠，保留用于对照），现有 30 条题集 CSV 复用——其 expected_ids 为 node id 而非文件名，需 filename→node_ids 映射层（建库时记录 source→node id 索引）方可复用题集。
+- **引用解析检查**：每条引用必须解析回真实 source（对齐参照 A 的 citation_eval.py 与参照 C 的归因率做法）。
 - **生成层**：`FaithfulnessEvaluator` + `RelevancyEvaluator`（OllamaLLM 作 judge），替代两套分叉的自研忠实度实现（审计 N7）。
-- **题集扩充**：新增题目覆盖 public_kb 主题（否则公开语料仍只是干扰项，审计 N5 的命中率饱和问题复发）；`expected_source` 指向对应文件。
+- **题集扩充**：新增题目覆盖 public_kb 主题（否则公开语料仍只是干扰项，审计 N5 的命中率饱和问题复发）；`expected_source` 指向对应文件；**加入超纲题并做拒答判定**（预期模型如实说明知识库无答案，与 §4.1 拒答提示配套）。
 - **保留** `contains_expected_source`（简单诚实）；**退役** `token_overlap`。
 - **框架要求**：逐题 try + 增量写盘（审计 N4 不复发）；CSV 记录实际执行配置（N2 类问题不复发）；`--resume` 重试失败行而非跳过。
 
@@ -121,7 +129,7 @@ chroma_db/ → ChromaDB 真目录；旧 knowledge_index.json 移入 legacy/
 
 ## 8. 实现期第一批外部核实
 
-1. **HF `CSE_course_RAG` 真实 license**（发布合规前提；当前 manifest 中 MIT 为硬编码未验证）。不可再分发 → public_kb 移出仓库改采集脚本获取。
+1. **HF `CSE_course_RAG` 真实 license**（发布合规前提；当前 manifest 中 MIT 为硬编码未验证）。不可再分发 → public_kb 移出仓库改采集脚本获取；若因此需重新采集，允许对 legacy 采集脚本做最小可用修复（或明说重写），不受"归档即冻结"约束。
 2. **本机 Ollama 版本与 `/api/rerank` 可用性** + bge-reranker 模型在位情况（决定 4.3 走哪一级）。
 3. **LlamaIndex 组件写码前逐个过 Context7**：CitationQueryEngine 当前用法、BM25Retriever 的 tokenizer 参数、Ollama rerank postprocessor 是否已存在（不存在则按降级链自封装薄 postprocessor）。
 
@@ -139,5 +147,7 @@ chroma_db/ → ChromaDB 真目录；旧 knowledge_index.json 移入 legacy/
 
 - 占位符扫描：无 TBD/TODO/待定。
 - 一致性：§2 决策表与 §4/§5/§6/§7 逐项一致（adaptive 不移植 → §4.4 归档；token_overlap 退役 → §5；MIT → §6）。
+- 审阅修订（2026-12-05）：经 L1-L4 审阅（官方 API 核验 / 社区基线 / 三个功能性 GitHub repo 真实抓取 diff / 审计追溯矩阵）后按 9 条已批准修订更新：拒答（#1）、BM25 中文路线（#2）、app 会话循环（#3）、node_ids 映射（#4）、rerank 中间档（#5）、采集脚本张力（#6）、非目标五项（#7/#8）、检索指标扩展（#9）；决策主干不变。
+- 遗留开放项：审计 N16 注入面后半（KB 内容注入防护）未入修订，挂 P1 实现期顺带处置（KB 内容加分隔符与"资料非指令"声明）。
 - 范围：单一子项目无需拆分；P4 明确推迟，不并入 P0-P3。
 - 歧义消除：**"只修代码"限定为 N1/N2 两项**，legacy 其余缺陷冻结公开；**"数据不动"指已提交 results/ 工件留盘且内容不改**，重跑推迟不等于取消。
