@@ -47,6 +47,7 @@ class RAGPipeline:
         prompt_variant: str = "stepwise",
         rerank=None,
         memory_token_limit: Optional[int] = None,
+        top_k: Optional[int] = None,
     ) -> None:
         self._llm = llm
         if memory_token_limit is not None:
@@ -63,7 +64,7 @@ class RAGPipeline:
             )
         vector, bm25 = retrieval.build_retrievers(index, config.FUSION_TOP_K)
         # wide recall only when rerank will cut it down afterwards
-        recall_k = config.FUSION_TOP_K if rerank is not None else config.TOP_K
+        recall_k = config.FUSION_TOP_K if rerank is not None else (top_k or config.TOP_K)
         fusion = retrieval.fuse(vector, bm25, recall_k)
 
         self._engine = CitationQueryEngine.from_args(

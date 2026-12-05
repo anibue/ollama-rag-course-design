@@ -111,3 +111,9 @@ def test_default_condense_uses_llm_with_history():
     llm = FakeLLM()
     history = [ChatMessage(role=MessageRole.USER, content="什么是操作系统")]
     assert default_condense(llm, "它有哪些功能", history) == FIXED_ANSWER
+
+
+def test_pipeline_top_k_override_limits_sources(built_index):
+    pipe = RAGPipeline(built_index, FakeLLM(), top_k=2, memory_token_limit=512)
+    out = pipe.chat("什么是操作系统")
+    assert len(out["sources"]) <= 2
