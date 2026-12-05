@@ -459,6 +459,7 @@ def answer_question(
         "model": model,
         "retrieval_mode": retrieval_mode,
         "prompt_variant": prompt_variant,
+        "context_expansion": bool(should_expand),
         "embedding_model": EMBEDDING_MODEL,
         "ollama_base_url": OLLAMA_BASE_URL,
         "retrieve_time": retrieve_time,

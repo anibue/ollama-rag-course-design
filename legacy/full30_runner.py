@@ -64,6 +64,16 @@ def _avg(rows: List[Dict[str, object]], field: str) -> float:
     return round(mean(values), 4) if values else 0.0
 
 
+def _actual(rows: List[Dict[str, str]], field: str, fallback):
+    """N2 修复：summary 记实际执行值；CSV 回读到的是字符串，布尔需还原。"""
+    if not rows:
+        return fallback
+    value = rows[0].get(field, "")
+    if isinstance(fallback, bool):
+        return str(value).lower() == "true"
+    return value if value != "" else fallback
+
+
 def _safe_answer(
     question: str,
     model: str,
@@ -178,10 +188,10 @@ def run_eval_full(rows: List[Dict[str, str]], args: argparse.Namespace) -> None:
             "expected_source": row.get("expected_source", ""),
             "model": args.model,
             "top_k": args.top_k,
-            "prompt_variant": args.prompt,
+            "prompt_variant": answer.get("prompt_variant", args.prompt),
             "num_predict": args.num_predict,
             "timeout": args.timeout,
-            "context_expansion": args.context_expansion,
+            "context_expansion": answer.get("context_expansion", args.context_expansion),
             **_metrics(row, answer),
         }
         _append_row(csv_path, fieldnames, out)
@@ -197,10 +207,10 @@ def _write_eval_summary(summary_path: Path, csv_path: Path, rows: List[Dict[str,
         "success_count": len(success_rows),
         "top_k": args.top_k,
         "model": args.model,
-        "prompt_variant": args.prompt,
+        "prompt_variant": _actual(result_rows, "prompt_variant", args.prompt),
         "num_predict": args.num_predict,
         "timeout": args.timeout,
-        "context_expansion": args.context_expansion,
+        "context_expansion": _actual(result_rows, "context_expansion", args.context_expansion),
         "retrieval_hit_rate": _avg(success_rows, "retrieval_hit"),
         "average_reference_overlap": _avg(success_rows, "reference_overlap"),
         "average_reasoning_faithfulness": _avg(success_rows, "reasoning_faithfulness"),
@@ -243,10 +253,10 @@ def run_strategy_full(rows: List[Dict[str, str]], args: argparse.Namespace) -> N
                 "expected_source": row.get("expected_source", ""),
                 "model": args.model,
                 "top_k": args.top_k,
-                "prompt_variant": args.prompt,
+                "prompt_variant": answer.get("prompt_variant", args.prompt),
                 "num_predict": args.num_predict,
                 "timeout": args.timeout,
-                "context_expansion": args.context_expansion,
+                "context_expansion": answer.get("context_expansion", args.context_expansion),
                 **_metrics(row, answer),
             }
             _append_row(csv_path, fieldnames, out)
@@ -276,10 +286,10 @@ def _write_strategy_summary(summary_path: Path, csv_path: Path, rows: List[Dict[
         "question_count": len(rows),
         "top_k": args.top_k,
         "model": args.model,
-        "prompt_variant": args.prompt,
+        "prompt_variant": _actual(result_rows, "prompt_variant", args.prompt),
         "num_predict": args.num_predict,
         "timeout": args.timeout,
-        "context_expansion": args.context_expansion,
+        "context_expansion": _actual(result_rows, "context_expansion", args.context_expansion),
         "modes": STRATEGY_MODES,
         "mode_summaries": summaries,
         "result_file": str(csv_path),
@@ -308,7 +318,7 @@ def run_prompt_full(rows: List[Dict[str, str]], args: argparse.Namespace) -> Non
                 args.num_predict, args.timeout, args.context_expansion,
             )
             out = {
-                "prompt_variant": variant,
+                "prompt_variant": answer.get("prompt_variant", variant),
                 "id": row_id,
                 "category": row.get("category", ""),
                 "question": row["question"],
@@ -318,7 +328,7 @@ def run_prompt_full(rows: List[Dict[str, str]], args: argparse.Namespace) -> Non
                 "top_k": args.top_k,
                 "num_predict": args.num_predict,
                 "timeout": args.timeout,
-                "context_expansion": args.context_expansion,
+                "context_expansion": answer.get("context_expansion", args.context_expansion),
                 **_metrics(row, answer),
             }
             _append_row(csv_path, fieldnames, out)
@@ -349,7 +359,7 @@ def _write_prompt_summary(summary_path: Path, csv_path: Path, rows: List[Dict[st
         "variants": PROMPT_VARIANTS,
         "num_predict": args.num_predict,
         "timeout": args.timeout,
-        "context_expansion": args.context_expansion,
+        "context_expansion": _actual(result_rows, "context_expansion", args.context_expansion),
         "variant_summaries": summaries,
         "result_file": str(csv_path),
         "complete": len(result_rows) == len(rows) * len(PROMPT_VARIANTS),
@@ -384,10 +394,10 @@ def run_model_full(rows: List[Dict[str, str]], args: argparse.Namespace) -> None
                 "reference_answer": row.get("reference_answer", ""),
                 "expected_source": row.get("expected_source", ""),
                 "top_k": args.top_k,
-                "prompt_variant": args.prompt,
+                "prompt_variant": answer.get("prompt_variant", args.prompt),
                 "num_predict": args.num_predict,
                 "timeout": args.timeout,
-                "context_expansion": args.context_expansion,
+                "context_expansion": answer.get("context_expansion", args.context_expansion),
                 **_metrics(row, answer),
             }
             _append_row(csv_path, fieldnames, out)
@@ -416,10 +426,10 @@ def _write_model_summary(summary_path: Path, csv_path: Path, rows: List[Dict[str
         "question_count": len(rows),
         "top_k": args.top_k,
         "models": args.models,
-        "prompt_variant": args.prompt,
+        "prompt_variant": _actual(result_rows, "prompt_variant", args.prompt),
         "num_predict": args.num_predict,
         "timeout": args.timeout,
-        "context_expansion": args.context_expansion,
+        "context_expansion": _actual(result_rows, "context_expansion", args.context_expansion),
         "model_summaries": summaries,
         "result_file": str(csv_path),
         "complete": len(result_rows) == len(rows) * len(args.models),
