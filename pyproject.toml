@@ -1,0 +1,14 @@
+[project]
+name = "ollama-rag-rebuild"
+version = "0.1.0"
+description = "Local Ollama RAG rebuilt on LlamaIndex: hybrid retrieval, RRF fusion, native citations"
+requires-python = ">=3.10"
+dependencies = [
+    "chromadb==1.5.9",
+    "jieba==0.42.1",
+    "llama-index-core==0.14.25",
+    "llama-index-embeddings-ollama==0.10.0",
+    "llama-index-llms-ollama==0.11.0",
+    "llama-index-vector-stores-chroma==0.6.0",
+    "rank-bm25==0.2.2",
+]
