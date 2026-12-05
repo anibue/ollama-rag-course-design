@@ -67,9 +67,9 @@ def load_index(persist_dir, collection, embed_model):
 
 
 def main(argv=None) -> int:
-    """CLI ingest entry: rebuild the knowledge base index (python -m src.rag.ingest)."""
+    """CLI ingest entry: rebuild the knowledge base index (python -m src.rag.ingestion)."""
     parser = argparse.ArgumentParser(
-        prog="src.rag.ingest", description="重建本地知识库索引（ChromaDB）"
+        prog="src.rag.ingestion", description="重建本地知识库索引（ChromaDB）"
     )
     args = parser.parse_args(argv)
 

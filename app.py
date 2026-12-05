@@ -26,7 +26,7 @@ def _build_pipeline(prompt_variant: str = "stepwise"):
     )
     index = load_index(str(config.CHROMA_DIR), config.COLLECTION_NAME, embed_model)
     if not index.docstore.docs:
-        raise RuntimeError("知识库为空：请先运行 python -m src.rag.ingest 建立索引")
+        raise RuntimeError("知识库为空：请先运行 python -m src.rag.ingestion 建立索引")
     return RAGPipeline(
         index, llm, prompt_variant=prompt_variant, rerank=rerank.get_rerank_postprocessor()
     )

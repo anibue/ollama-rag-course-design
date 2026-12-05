@@ -43,7 +43,7 @@ def main(argv=None) -> int:
     )
     index = load_index(str(config.CHROMA_DIR), config.COLLECTION_NAME, embed_model)
     if not index.docstore.docs:
-        print("知识库为空：请先运行 python -m src.rag.ingest 建立索引")
+        print("知识库为空：请先运行 python -m src.rag.ingestion 建立索引")
         return 1
     pipe = RAGPipeline(
         index,

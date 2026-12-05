@@ -30,7 +30,7 @@ def test_app_import_is_network_free():
 
 def test_ingest_help_exits_zero():
     proc = subprocess.run(
-        [sys.executable, "-m", "src.rag.ingest", "--help"],
+        [sys.executable, "-m", "src.rag.ingestion", "--help"],
         capture_output=True, text=True, timeout=120,
     )
     assert proc.returncode == 0
