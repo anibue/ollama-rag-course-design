@@ -78,7 +78,9 @@ def run_retrieval(index, embed_model, questions, out_csv, top_k, config_cols, re
 CITATION_COLUMNS = ["task", "id", "success", "error", "citations", "citation_ok", "n_sources"]
 
 
-def run_citation(index, embed_model, llm, questions, out_csv, prompt_variant, config_cols, resume=False):
+def run_citation(
+    index, embed_model, llm, questions, out_csv, prompt_variant, config_cols, resume=False
+):
     """Every [N] in the answer must resolve to a retrieved source (spec §5).
 
     No citations counts as not ok: the prompts demand them. embed_model is
@@ -233,7 +235,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="src.rag.eval",
         description="Run P2 evaluation tasks (retrieval/citation/judge) on the local RAG pipeline.",
-        epilog="resume is append-only (last row wins per id); judge/citation tasks need a running Ollama — live runs are deferred until you start one.",
+        epilog=(
+            "resume is append-only (last row wins per id); judge/citation tasks "
+            "need a running Ollama — live runs are deferred until you start one."
+        ),
     )
     parser.add_argument(
         "--tasks",

@@ -16,3 +16,33 @@ def test_community_files_present():
     checklist = (ROOT / "docs" / "release-checklist.md").read_text(encoding="utf-8")
     assert "HF" in checklist
     assert "个人信息" in checklist
+
+
+def _load_commit_style_module():
+    import importlib.util
+
+    path = ROOT / "scripts" / "check_commit_style.py"
+    spec = importlib.util.spec_from_file_location("check_commit_style", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_commit_style_regex():
+    mod = _load_commit_style_module()
+    assert mod.is_conventional("feat: add hybrid retrieval")
+    assert mod.is_conventional("docs: add P2 evaluation harness implementation plan")
+    assert not mod.is_conventional("update stuff")
+    assert mod.is_conventional("Merge branch 'x' into y")  # merges are skipped
+
+
+def test_commit_style_on_recent_range():
+    import subprocess
+    import sys
+
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "check_commit_style.py"),
+         "ee6a68b..HEAD"],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert proc.returncode == 0, proc.stdout + proc.stderr

@@ -2,16 +2,7 @@
 import csv
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
-
-EXPECTED_HEADER = ["id", "category", "question", "reference_answer", "expected_source"]
-
 import pytest
-
-from src.rag import eval as rag_eval
-from src.rag import ingestion
-from tests.fakes import MockEmbedder
 from llama_index.core.llms import (
     ChatMessage,
     CompletionResponse,
@@ -19,6 +10,15 @@ from llama_index.core.llms import (
     LLMMetadata,
     MessageRole,
 )
+
+from src.rag import eval as rag_eval
+from src.rag import ingestion
+from tests.fakes import MockEmbedder
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+
+EXPECTED_HEADER = ["id", "category", "question", "reference_answer", "expected_source"]
 
 
 def test_questions_v2_structure():
@@ -41,9 +41,18 @@ ALPHA_TEXT = "操作系统是管理计算机硬件与软件资源的系统程序
 BETA_TEXT = "Database systems store and query structured records."
 GAMMA_TEXT = "数据库系统用于存储与检索结构化数据。"
 
-Q1 = {"id": "1", "category": "t", "question": "什么是操作系统", "reference_answer": "管理资源的系统程序", "expected_source": "alpha.md"}
-Q2_BAD = {"id": "2", "category": "t", "question": "什么是数据库系统", "reference_answer": "存储与检索结构化数据", "expected_source": "missing.md"}
-Q3 = {"id": "3", "category": "t", "question": "Database systems 是什么", "reference_answer": "store and query structured records", "expected_source": "beta.md"}
+Q1 = {
+    "id": "1", "category": "t", "question": "什么是操作系统",
+    "reference_answer": "管理资源的系统程序", "expected_source": "alpha.md",
+}
+Q2_BAD = {
+    "id": "2", "category": "t", "question": "什么是数据库系统",
+    "reference_answer": "存储与检索结构化数据", "expected_source": "missing.md",
+}
+Q3 = {
+    "id": "3", "category": "t", "question": "Database systems 是什么",
+    "reference_answer": "store and query structured records", "expected_source": "beta.md",
+}
 
 
 @pytest.fixture(scope="module")
@@ -74,7 +83,10 @@ def test_retrieval_rows_written_with_metrics(built_index, tmp_path):
     q_csv = tmp_path / "q.csv"
     _write_questions(q_csv, [Q1, Q3])
     out_csv = tmp_path / "out.csv"
-    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_csv), out_csv, top_k=4, config_cols={"embed_model": "mock"})
+    rag_eval.run_retrieval(
+        built_index, MockEmbedder(), rag_eval.load_questions(q_csv), out_csv,
+        top_k=4, config_cols={"embed_model": "mock"},
+    )
     with open(out_csv, encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     assert len(rows) == 2
@@ -91,7 +103,10 @@ def test_bad_source_row_recorded_not_raised(built_index, tmp_path):
     q_csv = tmp_path / "q.csv"
     _write_questions(q_csv, [Q1, Q2_BAD, Q3])
     out_csv = tmp_path / "out.csv"
-    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_csv), out_csv, top_k=4, config_cols={"embed_model": "mock"})
+    rag_eval.run_retrieval(
+        built_index, MockEmbedder(), rag_eval.load_questions(q_csv), out_csv,
+        top_k=4, config_cols={"embed_model": "mock"},
+    )
     with open(out_csv, encoding="utf-8-sig", newline="") as f:
         by_id = {r["id"]: r for r in csv.DictReader(f) if r["task"] == "retrieval"}
     assert by_id["2"]["success"] == "False"
@@ -106,8 +121,14 @@ def test_resume_skips_only_successful_rows(built_index, tmp_path):
     _write_questions(q_12, [Q1, Q2_BAD])
     _write_questions(q_123, [Q1, Q2_BAD, Q3])
     out_csv = tmp_path / "out.csv"
-    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_12), out_csv, top_k=4, config_cols={"embed_model": "mock"})
-    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_123), out_csv, top_k=4, config_cols={"embed_model": "mock"}, resume=True)
+    rag_eval.run_retrieval(
+        built_index, MockEmbedder(), rag_eval.load_questions(q_12), out_csv,
+        top_k=4, config_cols={"embed_model": "mock"},
+    )
+    rag_eval.run_retrieval(
+        built_index, MockEmbedder(), rag_eval.load_questions(q_123), out_csv,
+        top_k=4, config_cols={"embed_model": "mock"}, resume=True,
+    )
     with open(out_csv, encoding="utf-8-sig", newline="") as f:
         ids = [r["id"] for r in csv.DictReader(f) if r["task"] == "retrieval"]
     assert ids.count("1") == 1  # already succeeded: skipped

@@ -21,7 +21,8 @@ def _deterministic_nodes(chunks):
     nodes = []
     counters = {}
     for chunk in chunks:
-        file_name = chunk.metadata.get("file_name") or Path(str(chunk.metadata.get("file_path", "unknown.file"))).name
+        fallback = Path(str(chunk.metadata.get("file_path", "unknown.file"))).name
+        file_name = chunk.metadata.get("file_name") or fallback
         stem = Path(file_name).stem
         i = counters.get(stem, 0)
         counters[stem] = i + 1
@@ -52,7 +53,9 @@ def build_index(data_dir, embed_model, persist_dir, collection):
     nodes = _deterministic_nodes(_split(data_dir))
     index = VectorStoreIndex(
         nodes,
-        storage_context=StorageContext.from_defaults(vector_store=_vector_store(persist_dir, collection)),
+        storage_context=StorageContext.from_defaults(
+            vector_store=_vector_store(persist_dir, collection)
+        ),
         embed_model=embed_model,
     )
     index.docstore.add_documents(nodes, allow_update=True)
@@ -71,7 +74,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         prog="src.rag.ingestion", description="重建本地知识库索引（ChromaDB）"
     )
-    args = parser.parse_args(argv)
+    parser.parse_args(argv)
 
     # lazy build: --help must work without Ollama; ingest itself needs it
     from llama_index.embeddings.ollama import OllamaEmbedding

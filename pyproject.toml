@@ -14,3 +14,14 @@ dependencies = [
     "requests==2.34.2",
     "streamlit==1.57.0",
 ]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["legacy", ".superpowers", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F"]

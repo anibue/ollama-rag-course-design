@@ -1,5 +1,3 @@
-from pathlib import Path
-
 from src.rag import ingestion
 from tests.fakes import MockEmbedder
 
