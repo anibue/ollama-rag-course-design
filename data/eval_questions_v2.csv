@@ -1,0 +1,56 @@
+﻿id,category,question,reference_answer,expected_source
+1,网络,计算机网络采用分层体系结构的主要意义是什么？,分层可以降低复杂度，使每层只关注本层职责并通过接口向上层提供服务，便于协议替换和故障定位。,computer_networks.md
+2,网络,OSI 参考模型包含哪些层？,OSI 参考模型包含物理层、数据链路层、网络层、传输层、会话层、表示层和应用层。,computer_networks.md
+3,网络,TCP 为什么适合文件传输和网页访问？,TCP 面向连接并提供可靠传输，使用确认、重传、流量控制和拥塞控制保证数据可靠到达。,computer_networks.md
+4,网络,UDP 的特点和典型应用场景是什么？,UDP 无连接、开销小、时延低，不保证可靠交付，常用于 DNS、实时音视频和在线游戏。,computer_networks.md
+5,网络,CIDR 中 192.168.1.0/24 表示什么？,它表示前 24 位是网络前缀，对应 192.168.1.0 这个网络范围。,computer_networks.md
+6,网络,HTTPS 相比 HTTP 增加了哪些安全能力？,HTTPS 在 HTTP 与 TCP 之间加入 TLS，提供身份认证、数据加密和完整性校验。,computer_networks.md
+7,网络,DNS 缓存有什么作用？,DNS 缓存可以减少重复查询并提高访问速度，但缓存过期时间会影响域名变更生效速度。,computer_networks.md
+8,操作系统,进程和线程的核心区别是什么？,进程是资源分配和保护的基本单位，线程是 CPU 调度的基本单位；同一进程内线程共享地址空间和资源。,operating_systems.md
+9,操作系统,线程共享数据为什么还需要锁或信号量？,线程共享进程地址空间，多个线程并发访问共享数据可能产生竞态条件，因此需要同步机制。,operating_systems.md
+10,操作系统,时间片轮转调度为什么适合交互式系统？,时间片轮转为每个就绪进程分配固定时间片，提升公平性和响应性。,operating_systems.md
+11,操作系统,虚拟内存的作用是什么？,虚拟内存将进程地址空间与物理内存解耦，扩大可用地址空间、提供隔离并支持按需分页。,operating_systems.md
+12,操作系统,缺页中断频繁会导致什么问题？,频繁缺页会使系统不断换入换出页面，导致抖动和性能下降。,operating_systems.md
+13,操作系统,死锁产生的四个必要条件是什么？,四个必要条件是互斥、占有并等待、不可抢占和循环等待。,operating_systems.md
+14,操作系统,银行家算法属于哪类死锁处理策略？,银行家算法属于死锁避免策略，会在资源分配前判断系统是否处于安全状态。,operating_systems.md
+15,操作系统,日志文件系统为什么能提高崩溃恢复能力？,日志文件系统先记录元数据操作日志，再修改结构，崩溃后可根据日志恢复一致性。,operating_systems.md
+16,数据库,关系数据库中的主键和外键分别有什么作用？,主键唯一标识表中记录，外键表达表之间的引用关系。,database_systems.md
+17,数据库,数据库规范化的目的是什么？,规范化用于减少数据冗余和更新异常，提高数据一致性。,database_systems.md
+18,数据库,第三范式主要约束什么问题？,第三范式要求非主属性不传递依赖候选键，以减少传递依赖带来的异常。,database_systems.md
+19,数据库,B+ 树索引为什么适合范围查询？,B+ 树叶子节点按键值有序并通过链表相连，便于顺序扫描范围数据。,database_systems.md
+20,数据库,索引会带来哪些代价？,索引会占用额外存储空间，并增加插入、删除、更新时维护索引的开销。,database_systems.md
+21,数据库,事务 ACID 分别表示什么？,ACID 表示原子性、一致性、隔离性和持久性。,database_systems.md
+22,数据库,MVCC 如何减少读写冲突？,MVCC 保存数据多个版本，让读操作读取一致性快照，从而减少读写冲突。,database_systems.md
+23,人工智能,Transformer 为什么不依赖循环结构也能建模序列关系？,Transformer 通过自注意力计算序列中不同位置之间的关联，并使用位置编码补充词序信息。,ai_rag_notes.md
+24,人工智能,多头注意力的作用是什么？,多头注意力可以在多个表示子空间中学习不同关系，增强模型表达能力。,ai_rag_notes.md
+25,RAG,Ollama 本地部署在课程设计中有什么优势？,本地部署使专业文档无需上传第三方服务，便于保护隐私和复现实验环境。,ai_rag_notes.md
+26,RAG,Embedding 在 RAG 中承担什么任务？,Embedding 把文本映射为高维向量，使系统能用余弦相似度进行语义检索。,ai_rag_notes.md
+27,RAG,RAG 的基本流程是什么？,RAG 流程包括文档解析、文本切分、向量化入库、问题向量化、相似度检索、Prompt 拼接和答案生成。,ai_rag_notes.md
+28,RAG,RAG 可以缓解大模型的哪些问题？,RAG 可以缓解知识过时、专业知识不足和幻觉问题。,ai_rag_notes.md
+29,RAG,专业文档问答的 Prompt 为什么要要求拒绝编造？,因为检索片段可能没有答案，拒绝编造可以降低幻觉并提升答案可信度。,ai_rag_notes.md
+30,RAG,影响 RAG 最终效果的关键因素有哪些？,检索质量、文档切分策略和提示词约束会直接影响最终问答效果。,ai_rag_notes.md
+p01,arxiv,ConvexTok 方法把分词器的构造表述为什么优化问题？,它把分词器构造表述为线性规划并用凸优化求解。,arxiv_001_2605.22821v1.md
+p02,arxiv,与 BPE/Unigram 等贪心算法相比，ConvexTok 的稳定改善体现在哪里？,稳定改善内在分词指标与 bits-per-byte (BpB)；下游任务有改善但不稳定。,arxiv_001_2605.22821v1.md
+p03,arxiv,ConvexTok 如何量化一个分词器离最优有多远？,通过下界证明；常见词表规模下经验上距最优 1% 以内。,arxiv_001_2605.22821v1.md
+p04,arxiv,GS-QA 基准包含多少问答对与模板、基于什么数据源？,2800 问答对、28 模板，基于 OpenStreetMap 与 Wikipedia。,arxiv_005_2605.22811v1.md
+p05,arxiv,GS-QA 的答案类型有哪些？,实体名、位置、距离、方向、计数以及聚合面积/长度。,arxiv_005_2605.22811v1.md
+p06,arxiv,GS-QA 中模型准确率在哪些情况下显著退化？,复杂谓词、数值输出与多源推理。,arxiv_005_2605.22811v1.md
+p07,arxiv,多智能体 LLM 系统的“潜通信”指什么？,经 transformer KV 缓存传递信息，比自然语言更高效并保留更丰富任务信息。,arxiv_010_2605.22786v1.md
+p08,arxiv,KV 缓存传播敏感内容为什么有风险？,KV 缓存编码上下文输入、中间推理状态与智能体私有信息，敏感内容可在无文本披露下跨智能体传播。,arxiv_010_2605.22786v1.md
+p09,arxiv,LCGuard 如何定义“不安全”？,对抗解码器能够重建智能体的私有输入。,arxiv_010_2605.22786v1.md
+p10,arxiv,LCGuard 的对抗训练机制是什么？,对手学习重建，LCGuard 学习保持任务语义同时降低可重建信息。,arxiv_010_2605.22786v1.md
+p11,arxiv,MambaGaze 面向什么任务？,实时眼动认知负荷评估。,arxiv_015_2605.22775v1.md
+p12,arxiv,MambaGaze 的两大挑战是什么？,眨眼/追踪失败导致的数据缺失与长程时序依赖。,arxiv_015_2605.22775v1.md
+p13,arxiv,XMD 编码由哪些部分组成？,原始特征、观测掩码与时间增量，显式建模不确定性。,arxiv_015_2605.22775v1.md
+p14,arxiv,MambaGaze 在 CLARE 与 CL-Drive 上的准确率如何？,留一被试评估 76.8% 与 73.1%，超基线 4-12 个百分点。,arxiv_015_2605.22775v1.md
+p15,arxiv,UDM 的 plug-in 桥参数化被什么后验优化？,被 leave-one-out 后验优化：预测每个干净 token 不用其自身噪声观测。,arxiv_020_2605.22765v1.md
+p16,arxiv,UDM 论文揭示了 plug-in ELBO 与什么之间的错配？,与交叉熵去噪目标之间的错配。,arxiv_020_2605.22765v1.md
+p17,arxiv,掩码扩散与均匀扩散的经验差距来自哪里？,主要来自参数化与采样设计，而非边缘分布本身。,arxiv_020_2605.22765v1.md
+p18,arxiv,UDM 提出哪些无需额外训练的采样改进？,informed predictor-corrector 采样器与温度采样改进。,arxiv_020_2605.22765v1.md
+p19,cse_kb,CSE Course RAG 数据集包含哪些组成部分？,HCMUT CSE 课程材料，含预建 FAISS 索引、处理后课程文档、原始 PDF 与转换图像。,cse_001_cse-course-rag-dataset.md
+p20,cse_kb,数据集的许可证、任务类别与语言是什么？,MIT 许可；任务类别 question-answering/information-retrieval/text-generation；语言为英文。,cse_001_cse-course-rag-dataset.md
+p21,cse_kb,数据集的规模范围是多少？,1K<n<10K。,cse_001_cse-course-rag-dataset.md
+p22,cse_kb,Processed Data (JSON) 的顶层字段有哪些？,course、course_id、schema_version 与 slides 数组。,cse_007_data-fields.md
+p23,cse_kb,slides 数组元素与 FAISS Indices 各包含什么？,slides 元素含 page_index/chapter_num/source_file/metadata/raw_text；FAISS 提供语义搜索向量嵌入、块检索元数据映射与课程专属索引。,cse_007_data-fields.md
+p24,cse_kb,Answer Faithfulness 经查询改写提升多少？,+21.1%。,cse_013_evaluation.md
+p25,cse_kb,Top Chunk Score 是什么、改善多少？,重排器置信度指标，改善 +80.9%。,cse_013_evaluation.md
