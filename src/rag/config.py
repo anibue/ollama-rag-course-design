@@ -6,7 +6,8 @@ time into an explicit setup_proxy() call (audit A13; spec 4.1).
 
 import os
 
-OLLAMA_BASE_URL = "http://127.0.0.1:8090"
+# docker-compose sets this for the app service; local runs default to the host Ollama
+OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:8090")
 LLM_MODEL = "qwen2.5:7b-instruct-q4_K_M"
 EMBED_MODEL = "nomic-embed-text"
 RERANK_MODEL = "bge-reranker-v2-m3"

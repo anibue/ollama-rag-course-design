@@ -16,3 +16,14 @@ def test_setup_proxy_is_explicit():
     os.environ.pop("no_proxy", None)
     config.setup_proxy()
     assert os.environ.get("no_proxy") == config.OLLAMA_BASE_URL.split("//")[1]
+
+
+def test_base_url_env_override(monkeypatch):
+    # docker-compose wiring depends on this: the app container points at
+    # http://ollama:11434 via OLLAMA_BASE_URL
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://ollama:11434")
+    try:
+        reloaded = importlib.reload(config)
+        assert reloaded.OLLAMA_BASE_URL == "http://ollama:11434"
+    finally:
+        importlib.reload(config)  # restore the default for other tests

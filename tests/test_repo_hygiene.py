@@ -55,3 +55,13 @@ def test_ci_workflow_parses():
     for job in ("lint", "commit-style", "test"):
         assert job in ci
     assert "python-version" in ci
+
+
+def test_compose_stack_parses_and_wired():
+    compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "ollama" in compose
+    assert "app" in compose
+    assert "OLLAMA_BASE_URL=http://ollama:11434" in compose
+    assert (ROOT / "Dockerfile").exists()
+    env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
+    assert "OLLAMA_BASE_URL" in env_example
