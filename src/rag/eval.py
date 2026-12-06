@@ -106,6 +106,7 @@ def run_citation(index, embed_model, llm, questions, out_csv, prompt_variant, co
         for q in questions:
             if q["id"] in done:
                 continue
+            pipe.reset_memory()  # each eval row is an independent turn (review I-1)
             row = {c: "" for c in fieldnames}
             row.update({"task": "citation", "id": q["id"]})
             row.update(config_cols)
@@ -186,6 +187,7 @@ def run_judge(
         for q in questions:
             if q["id"] in done:
                 continue
+            pipe.reset_memory()  # each eval row is an independent turn (review I-1)
             row = {c: "" for c in fieldnames}
             row.update({"task": "judge", "id": q["id"]})
             row.update(config_cols)

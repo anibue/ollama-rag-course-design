@@ -229,3 +229,27 @@ def test_eval_cli_help_exits_zero():
     )
     assert proc.returncode == 0
     assert "--tasks" in proc.stdout  # bare module exit 0 must not fake a pass
+
+
+def test_eval_runners_reset_memory_between_questions(tmp_path, built_index, monkeypatch):
+    # review I-1: memory accumulated across rows would have condense rewrite
+    # every question after the first; each eval row must be an independent turn
+    from src.rag import pipeline as pipeline_mod
+
+    history_lens = []
+    orig_chat = pipeline_mod.RAGPipeline.chat
+
+    def spy_chat(self, question, condense_fn=None):
+        history_lens.append(len(self._memory.get()))
+        return orig_chat(self, question)
+
+    monkeypatch.setattr(pipeline_mod.RAGPipeline, "chat", spy_chat)
+
+    questions = tmp_path / "q2.csv"
+    _write_questions(questions, [Q1, Q3])
+    out_csv = tmp_path / "reset.csv"
+    rag_eval.run_citation(
+        built_index, MockEmbedder(), _FixedLLM("答案 [1]。"),
+        rag_eval.load_questions(questions), out_csv, "stepwise", {},
+    )
+    assert history_lens == [0, 0]
