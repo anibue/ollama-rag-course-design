@@ -25,3 +25,6 @@ extend-exclude = ["legacy", ".superpowers", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag"]

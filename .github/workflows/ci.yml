@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [feature, main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uvx ruff check .
+
+  commit-style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Determine revision range
+        id: range
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            if ! git cat-file -e "$BASE" 2>/dev/null; then
+              BRANCH="${{ github.event.pull_request.base.repo.default_branch }}"
+              git fetch origin "$BRANCH"
+              BASE="origin/$BRANCH"
+            fi
+            echo "range=$BASE..HEAD" >> "$GITHUB_OUTPUT"
+          else
+            echo "range=HEAD~1..HEAD" >> "$GITHUB_OUTPUT"
+          fi
+      - run: python3 scripts/check_commit_style.py "${{ steps.range.outputs.range }}"
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      # tiktoken downloads its encoding on first use — network access is expected
+      - run: pip install -e . pytest
+      - run: pytest tests -q

@@ -46,3 +46,12 @@ def test_commit_style_on_recent_range():
         capture_output=True, text=True, timeout=60,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_ci_workflow_parses():
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "ruff check" in ci
+    assert "pytest tests" in ci
+    for job in ("lint", "commit-style", "test"):
+        assert job in ci
+    assert "python-version" in ci
