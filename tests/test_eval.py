@@ -182,3 +182,50 @@ def test_citation_rows_ok_and_out_of_range(tmp_path, built_index):
         row = list(csv.DictReader(f))[0]
     assert row["citation_ok"] == "False"
     assert "9" in row["citations"]
+
+
+def test_judge_yes_scores_pass(tmp_path, built_index):
+    questions = tmp_path / "q.csv"
+    _write_questions(questions, [Q1])
+    out_csv = tmp_path / "judge_yes.csv"
+    rag_eval.run_judge(
+        built_index, MockEmbedder(), _FixedLLM("yes"),
+        rag_eval.load_questions(questions), out_csv, "stepwise",
+        {"judge_model": "fake-judge"},
+    )
+    with open(out_csv, encoding="utf-8-sig", newline="") as f:
+        row = list(csv.DictReader(f))[0]
+    assert row["task"] == "judge"
+    assert row["success"] == "True"
+    assert row["faithful"] == "1.0"
+    assert row["relevant"] == "1.0"
+    assert row["judge_model"] == "fake-judge"
+
+
+def test_judge_unparseable_output_scores_zero(tmp_path, built_index):
+    questions = tmp_path / "q.csv"
+    _write_questions(questions, [Q1])
+    out_csv = tmp_path / "judge_bad.csv"
+    rag_eval.run_judge(
+        built_index, MockEmbedder(), _FixedLLM("无法判断"),
+        rag_eval.load_questions(questions), out_csv, "stepwise",
+        {"judge_model": "fake-judge"},
+    )
+    with open(out_csv, encoding="utf-8-sig", newline="") as f:
+        row = list(csv.DictReader(f))[0]
+    # judge parse failure scores 0.0 but the row itself succeeds (spec §5)
+    assert row["success"] == "True"
+    assert row["faithful"] == "0.0"
+    assert row["relevant"] == "0.0"
+
+
+def test_eval_cli_help_exits_zero():
+    import subprocess
+    import sys
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "src.rag.eval", "--help"],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert proc.returncode == 0
+    assert "--tasks" in proc.stdout  # bare module exit 0 must not fake a pass
