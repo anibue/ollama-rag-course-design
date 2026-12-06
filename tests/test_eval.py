@@ -7,6 +7,12 @@ DATA = ROOT / "data"
 
 EXPECTED_HEADER = ["id", "category", "question", "reference_answer", "expected_source"]
 
+import pytest
+
+from src.rag import eval as rag_eval
+from src.rag import ingestion
+from tests.fakes import MockEmbedder
+
 
 def test_questions_v2_structure():
     csv_path = DATA / "eval_questions_v2.csv"
@@ -22,3 +28,88 @@ def test_questions_v2_structure():
         assert list(DATA.rglob(r["expected_source"])), (
             f"expected_source not found under data/: {r['expected_source']}"
         )
+
+
+ALPHA_TEXT = "操作系统是管理计算机硬件与软件资源的系统程序，负责进程调度与内存管理。"
+BETA_TEXT = "Database systems store and query structured records."
+GAMMA_TEXT = "数据库系统用于存储与检索结构化数据。"
+
+Q1 = {"id": "1", "category": "t", "question": "什么是操作系统", "reference_answer": "管理资源的系统程序", "expected_source": "alpha.md"}
+Q2_BAD = {"id": "2", "category": "t", "question": "什么是数据库系统", "reference_answer": "存储与检索结构化数据", "expected_source": "missing.md"}
+Q3 = {"id": "3", "category": "t", "question": "Database systems 是什么", "reference_answer": "store and query structured records", "expected_source": "beta.md"}
+
+
+@pytest.fixture(scope="module")
+def built_index(tmp_path_factory):
+    data_dir = tmp_path_factory.mktemp("data")
+    (data_dir / "alpha.md").write_text(ALPHA_TEXT, encoding="utf-8")
+    (data_dir / "beta.md").write_text(BETA_TEXT, encoding="utf-8")
+    (data_dir / "gamma.md").write_text(GAMMA_TEXT, encoding="utf-8")
+    store = tmp_path_factory.mktemp("store")
+    return ingestion.build_index(str(data_dir), MockEmbedder(), str(store), "test_kb")
+
+
+def _write_questions(path, rows):
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=EXPECTED_HEADER)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def test_source_to_node_ids_maps_filenames(built_index):
+    mapping = rag_eval.source_to_node_ids(built_index)
+    assert set(mapping) == {"alpha.md", "beta.md", "gamma.md"}
+    for node_id in mapping["alpha.md"]:
+        assert node_id.startswith("alpha::")
+
+
+def test_retrieval_rows_written_with_metrics(built_index, tmp_path):
+    q_csv = tmp_path / "q.csv"
+    _write_questions(q_csv, [Q1, Q3])
+    out_csv = tmp_path / "out.csv"
+    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_csv), out_csv, top_k=4, config_cols={"embed_model": "mock"})
+    with open(out_csv, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 2
+    for row in rows:
+        assert row["task"] == "retrieval"
+        assert row["success"] == "True"
+        assert float(row["hit_rate"]) == 1.0
+        for metric in ("hit_rate", "mrr", "recall", "ndcg"):
+            assert 0.0 <= float(row[metric]) <= 1.0
+        assert row["expected_source_hit"] == "True"
+
+
+def test_bad_source_row_recorded_not_raised(built_index, tmp_path):
+    q_csv = tmp_path / "q.csv"
+    _write_questions(q_csv, [Q1, Q2_BAD, Q3])
+    out_csv = tmp_path / "out.csv"
+    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_csv), out_csv, top_k=4, config_cols={"embed_model": "mock"})
+    with open(out_csv, encoding="utf-8-sig", newline="") as f:
+        by_id = {r["id"]: r for r in csv.DictReader(f) if r["task"] == "retrieval"}
+    assert by_id["2"]["success"] == "False"
+    assert by_id["2"]["error"]
+    assert by_id["1"]["success"] == "True"
+    assert by_id["3"]["success"] == "True"
+
+
+def test_resume_skips_only_successful_rows(built_index, tmp_path):
+    q_12 = tmp_path / "q12.csv"
+    q_123 = tmp_path / "q123.csv"
+    _write_questions(q_12, [Q1, Q2_BAD])
+    _write_questions(q_123, [Q1, Q2_BAD, Q3])
+    out_csv = tmp_path / "out.csv"
+    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_12), out_csv, top_k=4, config_cols={"embed_model": "mock"})
+    rag_eval.run_retrieval(built_index, MockEmbedder(), rag_eval.load_questions(q_123), out_csv, top_k=4, config_cols={"embed_model": "mock"}, resume=True)
+    with open(out_csv, encoding="utf-8-sig", newline="") as f:
+        ids = [r["id"] for r in csv.DictReader(f) if r["task"] == "retrieval"]
+    assert ids.count("1") == 1  # already succeeded: skipped
+    assert ids.count("2") == 2  # failed before: retried (and failed again)
+    assert ids.count("3") == 1  # new row
+
+
+def test_empty_csv_raises_cleanly(tmp_path):
+    q_csv = tmp_path / "empty.csv"
+    _write_questions(q_csv, [])
+    with pytest.raises(ValueError, match="empty"):
+        rag_eval.load_questions(q_csv)
