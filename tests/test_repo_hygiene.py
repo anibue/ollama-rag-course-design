@@ -65,3 +65,15 @@ def test_compose_stack_parses_and_wired():
     assert (ROOT / "Dockerfile").exists()
     env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
     assert "OLLAMA_BASE_URL" in env_example
+
+
+def test_heavy_artifacts_untracked_but_on_disk():
+    import subprocess
+
+    proc = subprocess.run(
+        ["git", "ls-files", "--", "results", "legacy/knowledge_index.json"],
+        capture_output=True, text=True, timeout=60, cwd=str(ROOT),
+    )
+    assert proc.stdout.strip() == ""
+    assert (ROOT / "results").exists()
+    assert (ROOT / "legacy" / "knowledge_index.json").exists()

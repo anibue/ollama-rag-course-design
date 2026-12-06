@@ -14,3 +14,6 @@ data/public_kb/papers/*.pdf
 .idea/
 reasonix.toml
 chroma_db/
+
+results/
+legacy/knowledge_index.json
