@@ -73,3 +73,64 @@ def run_retrieval(index, embed_model, questions, out_csv, top_k, config_cols, re
             except Exception as exc:  # one bad row must not kill the run (spec §5)
                 row.update({"success": False, "error": str(exc)})
             writer.writerow(row)
+
+
+CITATION_COLUMNS = ["task", "id", "success", "error", "citations", "citation_ok", "n_sources"]
+
+
+def run_citation(index, embed_model, llm, questions, out_csv, prompt_variant, config_cols, resume=False):
+    """Every [N] in the answer must resolve to a retrieved source (spec §5).
+
+    No citations counts as not ok: the prompts demand them. embed_model is
+    accepted for signature parity with the other runners (index is embedded).
+    """
+    import json
+    import re
+
+    from src.rag.pipeline import RAGPipeline
+
+    done = set()
+    if resume and Path(out_csv).exists():
+        with open(out_csv, "r", encoding="utf-8-sig", newline="") as f:
+            for prev in csv.DictReader(f):
+                if prev.get("task") == "citation" and prev.get("success") == "True":
+                    done.add(prev.get("id"))
+
+    fieldnames = CITATION_COLUMNS + list(config_cols.keys())
+    pipe = RAGPipeline(index, llm, prompt_variant=prompt_variant)
+    is_new = not Path(out_csv).exists()
+    with open(out_csv, "a", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        if is_new:
+            writer.writeheader()
+        for q in questions:
+            if q["id"] in done:
+                continue
+            row = {c: "" for c in fieldnames}
+            row.update({"task": "citation", "id": q["id"]})
+            row.update(config_cols)
+            try:
+                out = pipe.chat(q["question"])
+                answer = "".join(out["stream"].response_gen)
+                citations = [int(n) for n in re.findall(r"\[(\d+)\]", answer)]
+                n_sources = len(out["sources"])
+                ok = bool(citations) and all(1 <= n <= n_sources for n in citations)
+                row.update(
+                    {
+                        "success": True,
+                        "citations": json.dumps(citations),
+                        "citation_ok": ok,
+                        "n_sources": n_sources,
+                    }
+                )
+            except Exception as exc:  # one bad row must not kill the run (spec §5)
+                row.update(
+                    {
+                        "success": False,
+                        "error": str(exc),
+                        "citations": "[]",
+                        "citation_ok": False,
+                        "n_sources": 0,
+                    }
+                )
+            writer.writerow(row)

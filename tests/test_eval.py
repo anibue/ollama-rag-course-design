@@ -12,6 +12,13 @@ import pytest
 from src.rag import eval as rag_eval
 from src.rag import ingestion
 from tests.fakes import MockEmbedder
+from llama_index.core.llms import (
+    ChatMessage,
+    CompletionResponse,
+    LLM,
+    LLMMetadata,
+    MessageRole,
+)
 
 
 def test_questions_v2_structure():
@@ -113,3 +120,65 @@ def test_empty_csv_raises_cleanly(tmp_path):
     _write_questions(q_csv, [])
     with pytest.raises(ValueError, match="empty"):
         rag_eval.load_questions(q_csv)
+
+
+class _FixedLLM(LLM):
+    """Offline LLM returning a preset answer, for citation parsing tests."""
+
+    def __init__(self, answer: str):
+        super().__init__()  # pydantic wipes attrs set before model init
+        self._answer = answer
+
+    @property
+    def metadata(self):
+        return LLMMetadata(model_name="fixed-llm", context_window=4096)
+
+    def complete(self, prompt_or_messages, **kwargs):
+        return CompletionResponse(text=self._answer)
+
+    def stream_complete(self, prompt, **kwargs):
+        yield CompletionResponse(text=self._answer, delta=self._answer)
+
+    def chat(self, messages, **kwargs):
+        return ChatMessage(role=MessageRole.ASSISTANT, content=self._answer)
+
+    def stream_chat(self, messages, **kwargs):
+        yield ChatMessage(role=MessageRole.ASSISTANT, content=self._answer)
+
+    async def acomplete(self, prompt_or_messages, **kwargs):
+        return CompletionResponse(text=self._answer)
+
+    async def achat(self, messages, **kwargs):
+        return ChatMessage(role=MessageRole.ASSISTANT, content=self._answer)
+
+    async def astream_complete(self, prompt, **kwargs):
+        yield CompletionResponse(text=self._answer, delta=self._answer)
+
+    async def astream_chat(self, messages, **kwargs):
+        yield ChatMessage(role=MessageRole.ASSISTANT, content=self._answer)
+
+
+def test_citation_rows_ok_and_out_of_range(tmp_path, built_index):
+    questions = tmp_path / "q.csv"
+    _write_questions(questions, [Q1])
+
+    ok_csv = tmp_path / "ok.csv"
+    rag_eval.run_citation(
+        built_index, MockEmbedder(), _FixedLLM("操作系统管理资源 [1]。"),
+        rag_eval.load_questions(questions), ok_csv, "stepwise", {},
+    )
+    with open(ok_csv, encoding="utf-8-sig", newline="") as f:
+        row = list(csv.DictReader(f))[0]
+    assert row["task"] == "citation"
+    assert row["success"] == "True"
+    assert row["citation_ok"] == "True"
+
+    bad_csv = tmp_path / "bad.csv"
+    rag_eval.run_citation(
+        built_index, MockEmbedder(), _FixedLLM("引用越界 [9]。"),
+        rag_eval.load_questions(questions), bad_csv, "stepwise", {},
+    )
+    with open(bad_csv, encoding="utf-8-sig", newline="") as f:
+        row = list(csv.DictReader(f))[0]
+    assert row["citation_ok"] == "False"
+    assert "9" in row["citations"]

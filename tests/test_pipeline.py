@@ -132,3 +132,12 @@ def test_reset_memory_clears_history(built_index):
 
     pipe.chat("它有哪些功能", condense_fn=spy_condense)
     assert seen["history"] == []
+
+
+def test_chat_exposes_contexts(built_index):
+    pipe = RAGPipeline(built_index, FakeLLM(), memory_token_limit=512)
+    out = pipe.chat("什么是操作系统")
+    assert "contexts" in out
+    assert len(out["contexts"]) == len(out["sources"])
+    assert all(isinstance(c, str) for c in out["contexts"])
+    assert any("操作系统" in c for c in out["contexts"])

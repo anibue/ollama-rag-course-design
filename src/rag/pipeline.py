@@ -96,5 +96,7 @@ class RAGPipeline:
         return {
             "stream": _StreamWithMemory(response, _on_done),
             "sources": sources,
+            # what the judge/citation checks see is exactly what generation ate
+            "contexts": [node.get_content() for node in response.source_nodes],
             "rewritten": rewritten,
         }
