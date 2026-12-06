@@ -26,4 +26,5 @@ def test_base_url_env_override(monkeypatch):
         reloaded = importlib.reload(config)
         assert reloaded.OLLAMA_BASE_URL == "http://ollama:11434"
     finally:
+        monkeypatch.undo()  # drop the env override before restoring the module
         importlib.reload(config)  # restore the default for other tests
