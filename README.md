@@ -2,7 +2,7 @@
 
 本项目是一个面向课程设计的本地 RAG（Retrieval-Augmented Generation，检索增强生成）专业文档问答系统。系统基于本地 Ollama 服务运行大模型和 Embedding 模型，读取 `data/` 目录下的计算机专业资料，构建可追溯知识库索引，并在用户提问时完成“检索相关片段 -> 组织 Prompt -> 本地模型生成答案 -> 返回引用来源和耗时统计”的完整问答链路。
 
-> **归档说明（2026-12）**：本仓库正按开源标准重建，设计见 `docs/superpowers/specs/2026-12-05-oss-rag-rebuild-design.md`。原课程实现已整体移入 `legacy/` 并冻结：仅修复影响实验数据可信度的 N1/N2 两项，运行方式与已知缺陷见 `legacy/README.md`。新管线入口见 `src/rag/` 与 `app.py`（P1）。本文档其余章节的 `python src/...` 命令暂未更新，全文重写安排在 P3。
+> **归档说明（2026-12）**：本仓库正按开源标准重建，设计见 `docs/superpowers/specs/2026-12-05-oss-rag-rebuild-design.md`。原课程实现已整体移入 `legacy/` 并冻结：仅修复影响实验数据可信度的 N1/N2 两项，运行方式与已知缺陷见 `legacy/README.md`。新管线入口见 `src/rag/` 与 `app.py`（P1）；评测入口（P2）：`python -m src.rag.eval --tasks retrieval,citation,judge --csv data/eval_questions_v2.csv --out results/p2_eval.csv`（judge/citation 任务需运行中的 Ollama，离线开发期 live 全量跑 deferred）。本文档其余章节的 `python src/...` 命令暂未更新，全文重写安排在 P3。
 
 项目没有完全照搬参考文档中的 LangChain/ChromaDB 示例，而是保留 RAG 的关键流程，用 JSON 保存向量索引，并通过 `scikit-learn` 完成余弦相似度和字符 n-gram TF-IDF 相似度计算。这样依赖更轻，便于解释代码、复现实验和在报告中说明每个技术环节。
 
