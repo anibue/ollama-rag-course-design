@@ -125,7 +125,7 @@ chroma_db/ → ChromaDB 真目录；旧 knowledge_index.json 移入 legacy/
 | P1 | 新管线（4.1 全链）+ Streamlit/CLI 接入 + pytest 随写随测 | 问答/引用/流式/多轮可用；测试全绿 | 2-3 天 |
 | P2 | 评测重写 + 题集扩充 | 新题集跑出 hit/MRR/faithfulness 基线表 | 1-2 天 |
 | P3 | 开源工程化（L2 全项）+ README 诚实化 | Community Standards 全绿；compose 一键起；CI 绿 | 1-2 天（可与 P1 并行） |
-| P4 | 实验重跑（新管线上策略对照）+ rerank 收益评估 | 干净 baseline 对照表；README 附新旧口径说明 | 推迟，P2 后另议 |
+| P4 | 实验重跑（新管线上策略对照）+ rerank 收益评估 + 超纲题与拒答判定（修订 #1 评测部分，经 P2 终审 I-2 裁决移入，2026-12-06 用户确认） | 干净 baseline 对照表；README 附新旧口径说明 | 推迟，P2 后另议 |
 
 ## 8. 实现期第一批外部核实
 
